@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Skill Spiral — Zamasibalukhulu Dlamini</title>
+<style>
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0d1117; color: #c9d1d9; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 18px; font-weight: 500; margin: 0 0 4px; color: #e6edf3; }
+  p { font-size: 13px; color: #8b949e; margin: 0 0 1.5rem; }
+  .chart-wrap { width: 100%; max-width: 420px; height: 420px; position: relative; }
+  .cat-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 1.25rem; }
+  .cat-btn { font-size: 11px; padding: 4px 12px; border-radius: 20px; cursor: pointer; border: 1.5px solid transparent; font-weight: 500; transition: all 0.15s; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; width: 100%; max-width: 420px; margin-top: 1.25rem; }
+  .leg-card { background: #161b22; border: 0.5px solid #30363d; border-radius: 8px; padding: 8px 10px; }
+  .leg-name { font-size: 12px; font-weight: 500; color: #e6edf3; margin-bottom: 3px; }
+  .dots { display: flex; gap: 3px; margin-bottom: 3px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .leg-note { font-size: 10px; color: #8b949e; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<h1>Zamasibalukhulu Dlamini</h1>
+<p>Skill spiral — Junior Data Scientist | Business Analyst</p>
+
+<div class="cat-btns" id="catBtns"></div>
+
+<div class="chart-wrap">
+  <canvas id="chart" role="img" aria-label="Radar chart of Zama's skills across Programming, BI & Reporting, Python Libraries, Data Skills, and Tools categories."></canvas>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const CATS = [
+  { cat:"Programming", color:"#378ADD", skills:[
+    { name:"SQL",          score:5, note:"CTEs, Window Fns, Joins" },
+    { name:"Python",       score:4, note:"Core language" },
+    { name:"R",            score:2, note:"Statistical computing" },
+  ]},
+  { cat:"BI & Reporting", color:"#F2A900", skills:[
+    { name:"Power BI",     score:4, note:"Dashboards, DAX basics" },
+    { name:"Excel",        score:4, note:"Pivot Tables, analysis" },
+    { name:"Databricks",   score:2, note:"Data engineering" },
+  ]},
+  { cat:"Python Libs", color:"#1D9E75", skills:[
+    { name:"Pandas",       score:4, note:"Data manipulation" },
+    { name:"NumPy",        score:3, note:"Numerical computing" },
+    { name:"Matplotlib",   score:3, note:"Data visualisation" },
+  ]},
+  { cat:"Data Skills", color:"#D4537E", skills:[
+    { name:"Data Cleaning",score:5, note:"Deduplication, EDA" },
+    { name:"EDA",          score:4, note:"Exploratory analysis" },
+    { name:"KPI Tracking", score:3, note:"Business reporting" },
+  ]},
+  { cat:"Tools", color:"#7F77DD", skills:[
+    { name:"GitHub",       score:3, note:"Version control" },
+    { name:"AWS ML",       score:2, note:"ML Basics cert" },
+    { name:"Prompt Eng.",  score:2, note:"ChatGPT cert" },
+  ]},
+];
+
+let active = "All";
+
+function labels(cat) {
+  return cat === "All"
+    ? CATS.flatMap(c => c.skills.map(s => s.name))
+    : CATS.find(c => c.cat === cat).skills.map(s => s.name);
+}
+
+function datasets(cat) {
+  const src = cat === "All" ? CATS : CATS.filter(c => c.cat === cat);
+  return src.map(c => ({
+    label: c.cat,
+    data: c.skills.map(s => s.score),
+    borderColor: c.color,
+    backgroundColor: c.color + "28",
+    pointBackgroundColor: c.color,
+    pointBorderColor: "#0d1117",
+    pointBorderWidth: 2,
+    pointRadius: 5,
+    borderWidth: 2,
+  }));
+}
+
+const chart = new Chart(document.getElementById("chart"), {
+  type: "radar",
+  data: { labels: labels("All"), datasets: datasets("All") },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      r: {
+        min: 0, max: 5,
+        ticks: {
+          stepSize: 1, backdropColor: "transparent",
+          color: "#8b949e", font: { size: 9 },
+          callback: v => ["","Beginner","Basic","Intermediate","Proficient","Expert"][v] || ""
+        },
+        pointLabels: { font: { size: 11, weight: "500" }, color: "#c9d1d9" },
+        grid: { color: "rgba(255,255,255,0.07)" },
+        angleLines: { color: "rgba(255,255,255,0.07)" },
+      }
+    }
+  }
+});
+
+function buildButtons() {
+  const c = document.getElementById("catBtns"); c.innerHTML = "";
+  ["All", ...CATS.map(c => c.cat)].forEach(cat => {
+    const col = cat === "All" ? "#8b949e" : CATS.find(c => c.cat === cat)?.color;
+    const isActive = cat === active;
+    const btn = document.createElement("button");
+    btn.textContent = cat;
+    btn.className = "cat-btn";
+    btn.style.cssText = `border-color:${col};background:${isActive ? col : "transparent"};color:${isActive ? "#0d1117" : col};`;
+    btn.onclick = () => { active = cat; chart.data.labels = labels(cat); chart.data.datasets = datasets(cat); chart.update(); buildButtons(); buildLegend(); };
+    c.appendChild(btn);
+  });
+}
+
+function buildLegend() {
+  const c = document.getElementById("legend"); c.innerHTML = "";
+  const src = active === "All" ? CATS : CATS.filter(x => x.cat === active);
+  src.forEach(cat => {
+    cat.skills.forEach(s => {
+      const card = document.createElement("div"); card.className = "leg-card";
+      const dots = Array.from({length:5},(_,i) =>
+        `<div class="dot" style="background:${i < s.score ? cat.color : '#30363d'}"></div>`
+      ).join("");
+      card.innerHTML = `<div class="leg-name">${s.name}</div><div class="dots">${dots}</div><div class="leg-note">${s.note}</div>`;
+      c.appendChild(card);
+    });
+  });
+}
+
+buildButtons(); buildLegend();
+</script>
+</body>
+</html>
